@@ -1,0 +1,81 @@
+# 服務名稱都加上 testbase- 前綴：dashboard 同時在 english-tutor 的網路上，
+# 那邊已經有叫 db、backend 的容器，名稱相同會連錯。
+services:
+  testbase-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: testbase
+      POSTGRES_USER: testbase
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # 只在資料庫第一次建立時套用
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testbase -d testbase"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  testbase-api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://testbase:${POSTGRES_PASSWORD}@testbase-db:5432/testbase
+      INGEST_API_KEY: ${INGEST_API_KEY}
+    depends_on:
+      testbase-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  dashboard:
+    build: ./dashboard
+    volumes:
+      # 規格文件：/docs/database-spec.html
+      - ./docs:/usr/share/nginx/html/docs:ro
+    depends_on:
+      - testbase-api
+    networks:
+      default:
+      # 加入 english-tutor 的 Caddy 所在網路，由 Caddy 以 https://test.palettex.ca 對外提供
+      caddy:
+        aliases:
+          - testbase
+    restart: unless-stopped
+
+  # 資料庫管理網頁（看原始資料）。只綁在主機的 127.0.0.1，外面連不到，
+  # 要用 SSH tunnel：ssh -L 8080:127.0.0.1:8080 <主機>，再開 http://localhost:8080
+  testbase-adminer:
+    image: adminer:5
+    environment:
+      ADMINER_DEFAULT_SERVER: testbase-db
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      testbase-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # 把假資料灌進資料庫：docker compose --profile seed run --rm seed
+  seed:
+    image: node:22-alpine
+    profiles: ["seed"]
+    environment:
+      API_URL: http://testbase-api:3000
+      # 假資料以這個時區的凌晨 01:00 為每晚的執行時間
+      TZ: Asia/Taipei
+      INGEST_API_KEY: ${INGEST_API_KEY}
+    volumes:
+      - ./backend/scripts/seed-mock.mjs:/seed/seed-mock.mjs:ro
+      - ./dashboard/src/data/mock.js:/seed/mock.mjs:ro
+    command: ["node", "/seed/seed-mock.mjs"]
+    depends_on:
+      - testbase-api
+
+volumes:
+  pgdata:
+
+networks:
+  caddy:
+    name: english-tutor_default
+    external: true

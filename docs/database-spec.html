@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TestBase 規格文件</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --plane: #131314; --surface: #1e1f20; --surface-2: #28292a; --text: #efefef; --text-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,.1); --link: #8ab4f8; --chip: #a8c7fa;
+    --pk: #fbb315; --fk: #9887ef; --good: #53c556; --bad: #f08a8a;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--plane); color: var(--text); font: 14px/1.6 system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+  a { color: var(--link); text-decoration: none; } a:hover { text-decoration: underline; }
+  code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+  code { background: var(--surface-2); padding: 1px 6px; border-radius: 5px; }
+  .shell { display: flex; min-height: 100vh; }
+  nav.toc { width: 250px; flex: none; background: var(--surface); border-right: 1px solid var(--border); position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 20px 10px; }
+  nav.toc h1 { font-size: 19px; margin: 0 10px 2px; }
+  nav.toc p { margin: 0 10px 14px; color: var(--text-2); font-size: 12.5px; }
+  nav.toc .label { margin: 14px 10px 4px; color: var(--text-2); font-size: 12px; }
+  nav.toc a { display: block; padding: 5px 12px; border-radius: 16px; color: var(--text-2); }
+  nav.toc a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+  nav.toc a.tab { margin-top: 6px; padding: 9px 14px; border-radius: 10px; font-size: 15px; color: var(--text); }
+  nav.toc a.tab small { display: block; color: var(--text-2); font-size: 12px; }
+  nav.toc a.tab.on { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--chip); }
+  nav.toc .sub { padding: 0 0 8px 8px; }
+  nav.toc .sub a { font-size: 13.5px; }
+  .m { display: inline-block; min-width: 54px; text-align: center; font: 600 11.5px/20px ui-monospace, Menlo, Consolas, monospace; border-radius: 6px; padding: 0 7px; border: 1px solid; }
+  .m.get { color: var(--good); } .m.post { color: var(--chip); } .m.patch { color: var(--pk); }
+  .key { font-size: 11px; padding: 0 7px; border-radius: 9px; border: 1px solid; color: var(--pk); white-space: nowrap; }
+  .ep-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .ep-head .path { font-size: 15.5px; color: var(--text); }
+  h4 { font-size: 13px; font-weight: 500; color: var(--text-2); margin: 18px 0 4px; }
+  [hidden] { display: none !important; }
+  main { flex: 1; min-width: 0; max-width: 1180px; padding: 28px 36px 80px; }
+  h2 { font-size: 26px; font-weight: 500; margin: 44px 0 6px; padding-top: 8px; }
+  h2:first-child { margin-top: 0; }
+  h3 { font-size: 18px; font-weight: 500; margin: 0; }
+  .lead { color: var(--text-2); margin: 0 0 18px; max-width: 820px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 20px; }
+  .card-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 4px; }
+  .card-head .mono { font-size: 17px; background: none; padding: 0; color: var(--chip); }
+  .muted { color: var(--text-2); }
+  .wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 400; color: var(--text-2); font-size: 12.5px; padding: 7px 10px; border-bottom: 1px solid var(--axis); white-space: nowrap; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td.col { white-space: nowrap; } td.type { white-space: nowrap; color: var(--text-2); }
+  .tag { display: inline-block; font-size: 11px; padding: 0 7px; border-radius: 9px; margin-left: 6px; border: 1px solid; vertical-align: 1px; }
+  .tag.pk { color: var(--pk); } .tag.fk { color: var(--fk); } .tag.uq { color: var(--chip); }
+  .req { color: var(--good); } .opt { color: var(--text-2); }
+  pre { background: #111112; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; margin: 10px 0 0; color: #d0d0d0; line-height: 1.55; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .two .card { margin-bottom: 0; }
+  .cat { border-left: 4px solid; padding-left: 14px; }
+  ol.steps { padding-left: 22px; margin: 0; } ol.steps li { margin-bottom: 8px; }
+  svg text { fill: var(--text); font-size: 13px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  svg .sub { fill: var(--text-2); font-size: 11px; font-family: system-ui, sans-serif; }
+  svg .n { fill: var(--text-2); font-size: 11px; }
+  svg rect.box { fill: var(--surface-2); stroke: var(--axis); }
+  svg rect.core { stroke: var(--chip); stroke-width: 2; }
+  svg line { stroke: var(--axis); stroke-width: 1.5; }
+  @media (max-width: 900px) {
+    .shell { display: block; }
+    nav.toc { position: static; width: auto; height: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    nav.toc h1 { margin: 0 8px 0 4px; } nav.toc > p, nav.toc .sub { display: none; }
+    nav.toc a.tab { margin: 0; } nav.toc a.tab small { display: none; }
+    main { padding: 20px 16px 60px; } .two { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="toc">
+    <h1>TestBase</h1>
+    <p>規格文件</p>
+
+    <a class="tab" data-page="db" href="#db">資料庫<small>PostgreSQL・9 張表</small></a>
+    <div class="sub" data-for="db">
+      <div class="label">總覽</div>
+      <a href="#overview">資料關係</a>
+      <a href="#failure">每一筆失敗要存的資料</a>
+      <a href="#category">兩種失敗分類</a>
+      <div class="label">資料表</div>
+      <div id="toc-tables"></div>
+      <div class="label">規則</div>
+      <a href="#enums">列舉值</a>
+      <a href="#fingerprint">Fingerprint 分組</a>
+      <a href="#rules">自動判定規則</a>
+      <a href="#start">怎麼開始</a>
+      <a href="#open">還沒決定的事</a>
+    </div>
+
+    <a class="tab" data-page="api" href="#api">後端 API<small>Node.js・<span id="ep-count"></span> 支</small></a>
+    <div class="sub" data-for="api">
+      <div class="label">總覽</div>
+      <a href="#api-overview">基本資訊</a>
+      <a href="#api-auth">驗證</a>
+      <a href="#api-errors">錯誤回應</a>
+      <a href="#upload">Runner 上傳流程</a>
+      <div class="label">查詢</div>
+      <div id="toc-read"></div>
+      <div class="label">寫入（需要金鑰）</div>
+      <div id="toc-write"></div>
+      <div class="label">其他</div>
+      <a href="#api-todo">還沒做的</a>
+    </div>
+  </nav>
+
+  <main>
+   <section class="page" id="page-db">
+    <h2 id="overview">資料關係</h2>
+    <p class="lead">共 9 張表。通過的測試只需要 <code>test_results</code> 一列；失敗的測試多一列 <code>failures</code> 和它的附件，並歸到一個 <code>issues</code>。結構檔在 <code>db/schema.sql</code>，已在 PostgreSQL 16 上實際套用過。</p>
+    <div class="card wrap">
+      <svg viewBox="0 0 940 350" width="100%" style="min-width:760px" role="img" aria-label="資料表關係圖">
+        <g id="er-lines"></g><g id="er-boxes"></g>
+      </svg>
+      <p class="muted" style="margin:6px 0 0">線兩端的 1 和 N 表示一對多。藍框是每一筆失敗的核心。<code>issues</code> 另外直接指向 <code>suites</code> 和 <code>test_cases</code>，圖上為了清楚沒有畫出。</p>
+    </div>
+    <div class="card wrap">
+      <table>
+        <thead><tr><th>資料表</th><th>一列代表</th><th>每次執行新增</th></tr></thead>
+        <tbody id="summary"></tbody>
+      </table>
+    </div>
+
+    <h2 id="failure">每一筆失敗要存的資料</h2>
+    <p class="lead">分成三層：一定要有的、有的話就存的，以及存在 Issue 上由同一類失敗共用的。</p>
+    <div class="card wrap"><h3>一定要有</h3><table><thead><tr><th>資料</th><th>欄位</th><th>用途</th></tr></thead><tbody id="f-must"></tbody></table></div>
+    <div class="card wrap"><h3>有的話就存</h3><table><thead><tr><th>資料</th><th>欄位</th><th>用途</th></tr></thead><tbody id="f-nice"></tbody></table></div>
+    <div class="card wrap"><h3>存在 Issue 上（同一類失敗共用）</h3><table><thead><tr><th>資料</th><th>欄位</th><th>說明</th></tr></thead><tbody id="f-issue"></tbody></table></div>
+
+    <h2 id="category">兩種失敗分類</h2>
+    <p class="lead">每個 Issue 都歸到其中一類，Dashboard 依 <code>issues.category</code> 分成兩個分頁。剛出現、系統還判斷不出來的是 <code>unclassified</code>。</p>
+    <div class="two">
+      <div class="card"><div class="cat" style="border-color:var(--chip)">
+        <h3>程式錯誤 <code>app</code></h3>
+        <p>更新程式碼後功能真的壞了，工程師要修。顯示在 <b>Crashlytics</b> 分頁。</p>
+        <p class="muted">專用欄位：<code>suspect_commit_sha</code>、<code>suspect_author</code>（第一次失敗那次執行的 commit）</p>
+      </div></div>
+      <div class="card"><div class="cat" style="border-color:var(--fk)">
+        <h3>腳本問題 <code>script</code></h3>
+        <p>功能正常，是測試腳本有誤或不穩定，QA 要修。顯示在 <b>TestScript</b> 分頁。</p>
+        <p class="muted">專用欄位：<code>script_cause</code>（等待時間不足、動畫／時序、測試資料相依、測試環境不穩、選擇器過時）、<code>is_flaky</code></p>
+      </div></div>
+    </div>
+
+    <h2 id="tables">資料表與欄位</h2>
+    <p class="lead"><span class="tag pk">PK</span> 主鍵　<span class="tag fk">FK</span> 外鍵　<span class="tag uq">UQ</span> 唯一　<span class="req">●</span> 必填　<span class="opt">○</span> 可空</p>
+    <div id="tables-out"></div>
+
+    <h2 id="enums">列舉值</h2>
+    <div class="card wrap"><table><thead><tr><th>型別</th><th>值</th><th>說明</th></tr></thead><tbody id="enums-out"></tbody></table></div>
+
+    <h2 id="fingerprint">Fingerprint 分組</h2>
+    <p class="lead">決定兩筆失敗是不是同一個 Issue。寫入失敗時用 fingerprint 查 <code>issues</code>：有就掛上去並更新統計，沒有就建立新 Issue。</p>
+    <div class="card">
+      <pre>fingerprint = sha1( suite_id + file_path + test_name + error_type + 正規化後的 error_message )</pre>
+      <p>正規化是把訊息裡每次都不同的部分換掉，避免同一個問題被拆成很多個 Issue：</p>
+      <table><tbody>
+        <tr><td class="col">數字</td><td><code>&lt;n&gt;</code></td><td class="muted">逾時毫秒數、訂單編號、金額</td></tr>
+        <tr><td class="col">十六進位位址、UUID</td><td><code>&lt;id&gt;</code></td><td class="muted">記憶體位址、物件 id</td></tr>
+        <tr><td class="col">時間戳記</td><td><code>&lt;ts&gt;</code></td><td class="muted">log 裡的日期時間</td></tr>
+      </tbody></table>
+    </div>
+
+    <h2 id="rules">自動判定規則</h2>
+    <p class="lead">寫入每一筆失敗後更新所屬的 Issue。<code>category_source = 'manual'</code>（人工改過）的 Issue，系統不再改分類。</p>
+    <div class="two">
+      <div class="card wrap"><h3>分類</h3><table><thead><tr><th>條件</th><th>判定</th></tr></thead><tbody>
+        <tr><td>重跑後通過（<code>passed_on_retry</code>）</td><td><code>script</code></td></tr>
+        <tr><td>過去 14 次執行失敗、通過交錯 3 段以上</td><td><code>script</code> 並設 <code>is_flaky</code></td></tr>
+        <tr><td>重跑仍失敗，且前一次執行同一測試通過</td><td><code>app</code>，記下該次執行的 commit</td></tr>
+        <tr><td>其他</td><td><code>unclassified</code>，等人工判斷</td></tr>
+      </tbody></table>
+      <p class="muted">「元件 id 改名、腳本沒跟著改」會連續穩定失敗，系統會先判成 <code>app</code>，需要人工改判成 <code>script</code>。</p></div>
+      <div class="card wrap"><h3>狀態</h3><table><thead><tr><th>狀態</th><th>條件</th></tr></thead><tbody>
+        <tr><td><code>new</code></td><td>第一次出現時</td></tr>
+        <tr><td><code>open</code></td><td>出現之後又跑過 2 次執行，系統自動從 <code>new</code> 改過來</td></tr>
+        <tr><td><code>closed</code></td><td><b>只由人判定。</b>不管連續幾次沒再失敗，系統都不會自動關閉</td></tr>
+        <tr><td><code>regressed</code></td><td>人判定 <code>closed</code> 之後又失敗，系統自動改</td></tr>
+      </tbody></table>
+      <p class="muted">系統只會做 <code>new → open</code> 和 <code>closed → regressed</code> 這兩種改變，其他都要人用 <a href="#e-patch-issue"><code>PATCH /api/issues/{issueKey}</code></a> 改。</p></div>
+    </div>
+
+    <h2 id="start">怎麼開始</h2>
+    <div class="card"><ol class="steps">
+      <li><b>起一個 PostgreSQL。</b>本機先用 Docker，在 <code>docker-compose.yml</code> 加一個 <code>postgres:16</code> 的 service 和一個 volume。</li>
+      <li><b>套用結構。</b><code>psql "$DATABASE_URL" -f db/schema.sql</code>，會建好 9 張表和 4 個專案的基本資料。</li>
+      <li><b>寫寫入 API</b>（見後端 API 分頁的 <a href="#upload">Runner 上傳流程</a>）。寫入一個專案的結果時，在同一個 transaction 裡依序：寫 <code>suite_runs</code> → 找或建 <code>test_cases</code> → 寫 <code>test_results</code> → 失敗的寫 <code>failures</code> → 用 fingerprint 找或建 <code>issues</code> 並更新統計與分類。</li>
+      <li><b>把現在的假資料灌進去。</b><code>dashboard/src/data/mock.js</code> 的欄位和這份格式是對應的，寫一支腳本把它轉成上傳格式打進 API，就能在沒有真實測試的情況下驗證整條流程。</li>
+      <li><b>寫查詢 API</b>，對應 Dashboard 現在用的五個函式：<code>getSuites</code>、<code>getRuns</code>、<code>getRun</code>、<code>getIssues</code>、<code>getIssue</code>。</li>
+      <li><b>把 <code>dashboard/src/data/api.js</code> 換成 <code>fetch</code></b>，Dashboard 就接上真實資料。</li>
+      <li><b>附件放到後面做。</b>先只存文字資料，Dashboard 就能用；截圖和錄影等 S3 準備好再接。</li>
+    </ol></div>
+
+    <h2 id="open">還沒決定的事</h2>
+    <div class="card"><ul style="margin:0;padding-left:20px">
+      <li><b>資料保留多久：</b><code>test_results</code> 一年約 2 萬列，不用清；附件（尤其錄影）建議 30–90 天後刪除。</li>
+      <li><b>同一個測試跑多台裝置：</b>結構允許，但 fingerprint 不含裝置，所以不同裝置的同一個錯誤會歸在同一個 Issue。</li>
+      <li><b>Backend 用什麼寫：</b>這份格式不綁語言。</li>
+      <li><b>人工改判的介面：</b>Dashboard 目前只能看，還不能改分類、狀態或負責人。</li>
+    </ul></div>
+   </section>
+
+   <section class="page" id="page-api" hidden>
+    <h2 id="api-overview">後端 API</h2>
+    <p class="lead">Runner 用寫入 API 上傳每次執行的測試結果，Dashboard 用查詢 API 讀取。程式在 <code>backend/server.js</code>，這一頁依照它目前實際的行為寫成。</p>
+    <div class="card wrap"><table><tbody>
+      <tr><td class="col">網址</td><td><code>https://test.palettex.ca/api</code><br><span class="muted">同一個 docker compose 專案裡的容器用 <code>http://testbase-api:3000/api</code></span></td></tr>
+      <tr><td class="col">格式</td><td>請求與回應都是 JSON（UTF-8）。請求內容上限 10 MB。</td></tr>
+      <tr><td class="col">時間</td><td>請求可帶任何時區的 ISO 8601 字串，例如 <code>2026-12-05T01:00:00+08:00</code>；回應一律是 UTC，例如 <code>2026-12-04T17:00:00.000Z</code>。</td></tr>
+      <tr><td class="col">快取</td><td>所有回應都帶 <code>Cache-Control: no-store</code>。</td></tr>
+      <tr><td class="col">分頁</td><td>沒有。列表類的 API 一次回傳全部資料。</td></tr>
+    </tbody></table></div>
+    <div class="card wrap">
+      <table>
+        <thead><tr><th>方法</th><th>路徑</th><th>用途</th><th>金鑰</th></tr></thead>
+        <tbody id="ep-summary"></tbody>
+      </table>
+    </div>
+
+    <h2 id="api-auth">驗證</h2>
+    <p class="lead">查詢（<code>GET</code>）不需要驗證。寫入（<code>POST</code>、<code>PATCH</code>）要在 header 帶金鑰，值是 <code>.env</code> 裡的 <code>INGEST_API_KEY</code>。</p>
+    <div class="card">
+<pre>X-API-Key: &lt;INGEST_API_KEY&gt;
+Content-Type: application/json</pre>
+      <p style="margin-bottom:0">金鑰不對或沒帶，回 <code>401</code>。查詢 API 沒有任何保護，知道網址的人都讀得到。</p>
+    </div>
+
+    <h2 id="api-errors">錯誤回應</h2>
+    <p class="lead">成功一律回 <code>200</code>（新增也是 <code>200</code>，不是 <code>201</code>）。失敗時回應內容是 <code>{ "error": "訊息" }</code>。</p>
+    <div class="card wrap"><table>
+      <thead><tr><th>狀態碼</th><th>意思</th><th>訊息範例</th></tr></thead>
+      <tbody>
+        <tr><td class="col mono">400</td><td>缺少必填欄位、內容不是合法的 JSON、專案代號不存在</td><td class="mono">runKey is required</td></tr>
+        <tr><td class="col mono">401</td><td>寫入 API 的金鑰不對或沒帶</td><td class="mono">invalid or missing X-API-Key</td></tr>
+        <tr><td class="col mono">404</td><td>路徑不存在，或指定的執行、Issue 不存在</td><td class="mono">run not found</td></tr>
+        <tr><td class="col mono">409</td><td>同一次執行的同一個專案已經上傳過</td><td class="mono">this suite was already uploaded for this run</td></tr>
+        <tr><td class="col mono">413</td><td>請求內容超過 10 MB</td><td class="mono">body too large</td></tr>
+        <tr><td class="col mono">500</td><td>其他錯誤，細節只寫在 backend 的 log</td><td class="mono">internal error</td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin:10px 0 0">欄位有帶、但值不合法時（不存在的列舉值、不是時間的字串、同一份上傳裡同一個測試同一台裝置出現兩次），目前回的是 <code>500</code> 而不是 <code>400</code>。</p></div>
+
+    <h2 id="upload">Runner 上傳流程</h2>
+    <p class="lead">一次執行分三步。每跑完一個專案就上傳一次，Runner 中途掛掉也不會整次執行的資料都沒有。</p>
+    <div class="card"><ol class="steps">
+      <li><b>開始執行：</b><a href="#e-post-runs"><code>POST /api/runs</code></a>，帶這次執行的代號與 commit。</li>
+      <li><b>每個專案上傳一次：</b><a href="#e-post-suite"><code>POST /api/runs/{runKey}/suites</code></a>。通過的測試只有基本欄位，失敗的多一個 <code>failure</code> 物件。backend 會在一個 transaction 裡寫入結果、把失敗歸到 Issue，並重新判定這個專案所有 Issue 的狀態。</li>
+      <li><b>結束執行：</b><a href="#e-patch-run"><code>PATCH /api/runs/{runKey}</code></a>。<code>finishedAt</code> 一直是空的代表 Runner 中途掛掉，可以用來發告警。</li>
+    </ol>
+<pre>API=https://test.palettex.ca/api
+H=(-H "X-API-Key: $INGEST_API_KEY" -H "Content-Type: application/json")
+
+curl -X POST  "$API/runs"                     "${H[@]}" -d @run.json
+curl -X POST  "$API/runs/run-20261205/suites" "${H[@]}" -d @iding-ios.json
+curl -X PATCH "$API/runs/run-20261205"        "${H[@]}" -d '{}'</pre>
+      <p class="muted" style="margin:10px 0 0">實際的例子見 <code>backend/scripts/seed-mock.mjs</code>，它用同一套流程把示範資料灌進資料庫。</p>
+    </div>
+
+    <h2 id="api-read">查詢 API</h2>
+    <p class="lead">Dashboard 使用，不需要金鑰。<span class="req">●</span> 一定有值　<span class="opt">○</span> 可能是 <code>null</code> 或沒有這個欄位</p>
+    <div id="ep-read"></div>
+
+    <h2 id="api-write">寫入 API</h2>
+    <p class="lead">都需要 <code>X-API-Key</code>。<span class="req">●</span> 必填　<span class="opt">○</span> 選填</p>
+    <div id="ep-write"></div>
+
+    <h2 id="api-todo">還沒做的</h2>
+    <div class="card"><ul style="margin:0;padding-left:20px">
+      <li><b>附件上傳：</b>原本規劃的 <code>POST /api/uploads</code>（取得 S3 上傳網址）還沒有做。目前只能在上傳結果時，用 <code>failure.artifacts[].url</code> 帶一個已經存在的檔案位置。</li>
+      <li><b>篩選與分頁：</b><code>GET /api/runs</code> 和 <code>GET /api/issues</code> 一次回傳全部，沒有查詢參數。</li>
+      <li><b>查詢 API 的驗證：</b>目前沒有。</li>
+      <li><b>欄位值的檢查：</b>值不合法時回 <code>500</code>，還沒有改成 <code>400</code> 加上說明。</li>
+      <li><b>判定已修復的介面：</b>已修復只能由人判定，但 Dashboard 還沒有按鈕，目前只能直接呼叫 <a href="#e-patch-issue"><code>PATCH /api/issues/{issueKey}</code></a>。</li>
+    </ul></div>
+   </section>
+  </main>
+</div>
+
+<script>
+// c: [欄位, 型別, 必填, 標記, 說明]
+const TABLES = [
+  { name: 'suites', title: '測試專案', per: '固定 4 列', desc: '一個測試專案，例如 iding iOS。', cols: [
+    ['id', 'text', 1, 'PK', "專案代號，例：'iding-ios'"],
+    ['name', 'text', 1, '', "顯示名稱，例：'iding iOS'"],
+    ['product', 'text', 1, '', "'iding' 或 'POS'"],
+    ['platform', 'text', 1, '', "'iOS'、'Android'、'Web'"],
+    ['tool', 'text', 1, '', "'Maestro' 或 'Playwright'"],
+    ['bundle_id', 'text', 0, '', 'App 的 bundle id，Web 為空'],
+    ['created_at', 'timestamptz', 1, '', '建立時間'],
+  ]},
+  { name: 'runs', title: '測試執行', per: '1', desc: '一次測試執行，排程或手動都算。', cols: [
+    ['id', 'bigint', 1, 'PK', '流水號'],
+    ['run_key', 'text', 1, 'UQ', "例：'run-20261205'。Runner 重送時用來避免重複建立"],
+    ['trigger', 'text', 1, '', "'schedule'（排程）或 'manual'（手動）"],
+    ['branch', 'text', 1, '', 'git 分支'],
+    ['commit_sha', 'text', 1, '', '這次執行的 commit'],
+    ['commit_message', 'text', 0, '', 'commit 訊息'],
+    ['commit_author', 'text', 0, '', 'commit 作者'],
+    ['started_at', 'timestamptz', 1, '', '開始時間'],
+    ['finished_at', 'timestamptz', 0, '', '結束時間。空的代表還在跑，或 Runner 中途掛掉'],
+    ['created_at', 'timestamptz', 1, '', '建立時間'],
+  ]},
+  { name: 'suite_runs', title: '專案執行結果', per: '4', desc: '一次執行裡的一個專案，含編譯結果與統計。', cols: [
+    ['id', 'bigint', 1, 'PK', '流水號'],
+    ['run_id', 'bigint', 1, 'FK', '→ runs.id。與 suite_id 合起來唯一'],
+    ['suite_id', 'text', 1, 'FK', '→ suites.id'],
+    ['build_status', 'build_status', 1, '', "編譯結果：'success' 或 'failed'"],
+    ['build_log_url', 'text', 0, '', '編譯 log 的位置'],
+    ['app_version', 'text', 0, '', "例：'3.12.4 (1229)'"],
+    ['duration_ms', 'integer', 1, '', '耗時（含編譯）'],
+    ['passed', 'integer', 1, '', '通過數'],
+    ['failed', 'integer', 1, '', '失敗數'],
+    ['skipped', 'integer', 1, '', '略過數'],
+  ]},
+  { name: 'test_cases', title: '測試案例', per: '只在新增測試時增加', desc: '一支腳本裡的一個測試，跨執行共用。', cols: [
+    ['id', 'bigint', 1, 'PK', '流水號'],
+    ['suite_id', 'text', 1, 'FK', '→ suites.id。與 file_path、name 合起來唯一'],
+    ['name', 'text', 1, '', "測試名稱，例：'結帳 – LINE Pay'"],
+    ['file_path', 'text', 1, '', "腳本路徑，例：'iding-app/.maestro/checkout/line_pay.yaml'"],
+    ['owner', 'text', 0, '', '負責的 QA'],
+    ['created_at', 'timestamptz', 1, '', '建立時間'],
+  ]},
+  { name: 'test_results', title: '測試結果', per: '約 50', desc: '一個測試在某一次執行的結果。通過的也存，才算得出通過率與每次執行結果條。', cols: [
+    ['id', 'bigint', 1, 'PK', '流水號'],
+    ['suite_run_id', 'bigint', 1, 'FK', '→ suite_runs.id。與 test_case_id、device_name 合起來唯一'],
+    ['test_case_id', 'bigint', 1, 'FK', '→ test_cases.id'],
+    ['status', 'test_status', 1, '', "'passed'、'failed'、'skipped'"],
+    ['duration_ms', 'integer', 1, '', '耗時'],
+    ['device_name', 'text', 0, '', "例：'iPhone 16 Pro'、'Chromium'"],
+    ['os_version', 'text', 0, '', "例：'iOS 18.2'"],
+    ['retry_count', 'integer', 1, '', '失敗後自動重跑了幾次'],
+    ['passed_on_retry', 'boolean', 1, '', '重跑後是否通過。判斷腳本不穩定的主要訊號'],
+  ]},
+  { name: 'failures', title: '失敗紀錄', per: '等於失敗數', core: true, desc: '一筆失敗的完整現場，對應 Issue 詳情頁的「發生紀錄」。', cols: [
+    ['id', 'bigint', 1, 'PK', '流水號'],
+    ['test_result_id', 'bigint', 1, 'FK UQ', '→ test_results.id。一個測試結果最多一筆失敗'],
+    ['issue_id', 'bigint', 1, 'FK', '→ issues.id。這筆失敗屬於哪個 Issue'],
+    ['run_id', 'bigint', 1, 'FK', '→ runs.id。為了查詢方便重複存一份'],
+    ['suite_id', 'text', 1, 'FK', '→ suites.id。為了查詢方便重複存一份'],
+    ['occurred_at', 'timestamptz', 1, '', '發生時間'],
+    ['error_type', 'text', 1, '', "例：'Timeout'、'AssertionFailed'、'ElementNotFound'、'AppCrash'"],
+    ['error_message', 'text', 1, '', '錯誤訊息'],
+    ['stack_trace', 'text', 0, '', 'Playwright 的 stack 或 App crash 的 stack'],
+    ['steps', 'jsonb', 1, '', '所有步驟與各自的結果、耗時'],
+    ['failed_step_index', 'integer', 0, '', '失敗在第幾步'],
+    ['failed_step', 'text', 0, '', "失敗的指令，例：'tapOn: \"LINE Pay\"'"],
+    ['log_excerpt', 'text', 0, '', '失敗前後的一小段 log。完整 log 放 artifacts'],
+  ]},
+  { name: 'artifacts', title: '附件', per: '每筆失敗 2–4 個', desc: '截圖、錄影、完整 log、Playwright trace。檔案本體放 S3，這裡只存位置。', cols: [
+    ['id', 'bigint', 1, 'PK', '流水號'],
+    ['failure_id', 'bigint', 1, 'FK', '→ failures.id'],
+    ['kind', 'artifact_kind', 1, '', "'screenshot'、'video'、'log'、'trace'、'report'"],
+    ['storage_url', 'text', 1, '', "例：'s3://testbase-artifacts/2026/12/05/…'"],
+    ['content_type', 'text', 0, '', '檔案類型'],
+    ['size_bytes', 'bigint', 0, '', '檔案大小'],
+    ['created_at', 'timestamptz', 1, '', '建立時間'],
+  ]},
+  { name: 'issues', title: 'Issue', per: '只在出現新問題時增加', core: true, desc: '相同的失敗歸成的一組，是 Dashboard 列表上的一列。分類、狀態、負責人都存在這裡。', cols: [
+    ['id', 'bigint', 1, 'PK', '流水號'],
+    ['issue_key', 'text', 1, 'UQ', "給人看的編號，例：'TB-1001'"],
+    ['fingerprint', 'text', 1, 'UQ', '分組依據，見「Fingerprint 分組」'],
+    ['suite_id', 'text', 1, 'FK', '→ suites.id'],
+    ['test_case_id', 'bigint', 1, 'FK', '→ test_cases.id'],
+    ['title', 'text', 1, '', "簡短標題，例：'Timeout: tapOn \"LINE Pay\"'"],
+    ['message', 'text', 1, '', '完整錯誤訊息（第一次發生時的）'],
+    ['category', 'issue_category', 1, '', "'app' 程式錯誤、'script' 腳本問題、'unclassified' 尚未分類"],
+    ['category_source', 'category_source', 1, '', "'auto' 系統判定、'manual' 人工改判"],
+    ['status', 'issue_status', 1, '', "'new'、'open'、'regressed'、'closed'"],
+    ['is_flaky', 'boolean', 1, '', '是否時過時不過'],
+    ['suspect_commit_sha', 'text', 0, '', '程式錯誤用：疑似造成問題的 commit'],
+    ['suspect_author', 'text', 0, '', '程式錯誤用：該 commit 的作者'],
+    ['script_cause', 'text', 0, '', '腳本問題用：原因'],
+    ['owner', 'text', 0, '', '負責修的人（QA 或工程師）'],
+    ['note', 'text', 0, '', '人工備註'],
+    ['occurrence_count', 'integer', 1, '', '累計失敗次數，每次寫入失敗時更新'],
+    ['first_seen_run_id', 'bigint', 0, 'FK', '→ runs.id。第一次發生的執行'],
+    ['last_seen_run_id', 'bigint', 0, 'FK', '→ runs.id。最近一次發生的執行'],
+    ['first_seen_at', 'timestamptz', 1, '', '第一次發生時間'],
+    ['last_seen_at', 'timestamptz', 1, '', '最近一次發生時間'],
+    ['closed_at', 'timestamptz', 0, '', '判定為已修復的時間'],
+    ['created_at', 'timestamptz', 1, '', '建立時間'],
+  ]},
+  { name: 'issue_events', title: 'Issue 異動紀錄', per: '少量', desc: '誰在什麼時候改了分類、狀態或負責人。', cols: [
+    ['id', 'bigint', 1, 'PK', '流水號'],
+    ['issue_id', 'bigint', 1, 'FK', '→ issues.id'],
+    ['field', 'text', 1, '', "被改的欄位：'category'、'status'、'owner'、'script_cause'"],
+    ['old_value', 'text', 0, '', '原值'],
+    ['new_value', 'text', 0, '', '新值'],
+    ['changed_by', 'text', 1, '', "'system' 或使用者帳號"],
+    ['changed_at', 'timestamptz', 1, '', '異動時間'],
+  ]},
+];
+
+const ENUMS = [
+  ['test_status', 'passed / failed / skipped', '測試結果'],
+  ['build_status', 'success / failed', '編譯結果'],
+  ['issue_category', 'app / script / unclassified', '程式錯誤／腳本問題／尚未分類'],
+  ['category_source', 'auto / manual', '系統判定／人工改判'],
+  ['issue_status', 'new / open / regressed / closed', '新問題／未解決／回歸／已修復'],
+  ['artifact_kind', 'screenshot / video / log / trace / report', '附件種類'],
+];
+
+const F_MUST = [
+  ['哪一次執行', 'failures.run_id、occurred_at', '時間軸、每次執行結果條'],
+  ['哪個專案、哪個測試', 'failures.suite_id、test_results.test_case_id', '篩選、分組'],
+  ['程式版本', 'runs.commit_sha、commit_author、suite_runs.app_version', '找出是哪次變更造成的'],
+  ['裝置與系統', 'test_results.device_name、os_version', '判斷是否只在特定裝置發生'],
+  ['錯誤類型', 'failures.error_type', '分組、初步分類'],
+  ['錯誤訊息', 'failures.error_message', '列表與詳情頁顯示、計算 fingerprint'],
+  ['失敗的步驟', 'failures.failed_step_index、failed_step、steps', '詳情頁的步驟清單'],
+  ['是否重跑、重跑有沒有過', 'test_results.retry_count、passed_on_retry', '區分程式錯誤與腳本問題的主要依據'],
+  ['耗時', 'test_results.duration_ms', '判斷是逾時還是立即失敗'],
+  ['屬於哪個 Issue', 'failures.issue_id', '把同樣的失敗歸在一起'],
+];
+const F_NICE = [
+  ['截圖', "artifacts（kind = 'screenshot'）", '詳情頁'],
+  ['錄影', "artifacts（kind = 'video'）", '詳情頁'],
+  ['完整 log', "artifacts（kind = 'log'）", '下載查看'],
+  ['Playwright trace', "artifacts（kind = 'trace'）", '用 trace viewer 重現'],
+  ['Stack trace', 'failures.stack_trace', 'Playwright 錯誤、App crash'],
+  ['log 片段', 'failures.log_excerpt', '詳情頁直接顯示，不必開檔'],
+];
+const F_ISSUE = [
+  ['分類', 'issues.category', '程式錯誤／腳本問題／尚未分類'],
+  ['分類來源', 'issues.category_source', '人工改過的，系統不再覆寫'],
+  ['狀態', 'issues.status', '新問題／未解決／回歸／已修復'],
+  ['是否不穩定', 'issues.is_flaky', '時過時不過'],
+  ['疑似變更', 'issues.suspect_commit_sha、suspect_author', '程式錯誤用：第一次失敗那次執行的 commit'],
+  ['腳本問題原因', 'issues.script_cause', '腳本問題用'],
+  ['負責人', 'issues.owner', '要修的人'],
+  ['備註', 'issues.note', '人工補充'],
+];
+
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const $ = (id) => document.getElementById(id);
+const rows3 = (list) => list.map(([a, b, c]) => `<tr><td class="col">${esc(a)}</td><td class="mono">${esc(b)}</td><td class="muted">${esc(c)}</td></tr>`).join('');
+
+$('toc-tables').innerHTML = TABLES.map((t) => `<a href="#t-${t.name}"><span class="mono">${t.name}</span></a>`).join('');
+$('summary').innerHTML = TABLES.map((t) => `<tr><td class="col"><a class="mono" href="#t-${t.name}">${t.name}</a></td><td>${esc(t.desc)}</td><td class="col muted">${esc(t.per)}</td></tr>`).join('');
+$('f-must').innerHTML = rows3(F_MUST);
+$('f-nice').innerHTML = rows3(F_NICE);
+$('f-issue').innerHTML = rows3(F_ISSUE);
+$('enums-out').innerHTML = ENUMS.map(([a, b, c]) => `<tr><td class="col mono">${a}</td><td class="mono">${b}</td><td class="muted">${c}</td></tr>`).join('');
+$('tables-out').innerHTML = TABLES.map((t) => `
+  <div class="card" id="t-${t.name}">
+    <div class="card-head"><span class="mono">${t.name}</span><h3>${esc(t.title)}</h3><span class="muted">${t.cols.length} 個欄位</span></div>
+    <p class="muted" style="margin:0 0 10px">${esc(t.desc)}</p>
+    <div class="wrap"><table>
+      <thead><tr><th>欄位</th><th>型別</th><th>必填</th><th>說明</th></tr></thead>
+      <tbody>${t.cols.map(([n, ty, req, tags, d]) => `<tr>
+        <td class="col mono">${n}${tags.split(' ').filter(Boolean).map((g) => `<span class="tag ${g.toLowerCase()}">${g}</span>`).join('')}</td>
+        <td class="type mono">${ty}</td>
+        <td>${req ? '<span class="req" title="必填">●</span>' : '<span class="opt" title="可空">○</span>'}</td>
+        <td>${esc(d)}</td></tr>`).join('')}</tbody>
+    </table></div>
+  </div>`).join('');
+
+// 關係圖
+const POS = { suites: [20, 30], suite_runs: [260, 30], runs: [500, 30], test_cases: [20, 150], test_results: [260, 150], failures: [500, 150], artifacts: [740, 150], issues: [500, 270], issue_events: [740, 270] };
+const W = 180, H = 54;
+// [一方, 多方]
+const LINKS = [['suites', 'suite_runs'], ['runs', 'suite_runs'], ['suites', 'test_cases'], ['suite_runs', 'test_results'], ['test_cases', 'test_results'], ['test_results', 'failures'], ['failures', 'artifacts'], ['issues', 'failures'], ['issues', 'issue_events']];
+const edge = (a, b) => {
+  const [ax, ay] = POS[a], [bx, by] = POS[b];
+  if (ay === by) return ax < bx ? [ax + W, ay + H / 2, bx, by + H / 2] : [ax, ay + H / 2, bx + W, by + H / 2];
+  return ay < by ? [ax + W / 2, ay + H, bx + W / 2, by] : [ax + W / 2, ay, bx + W / 2, by + H];
+};
+$('er-lines').innerHTML = LINKS.map(([one, many]) => {
+  const [x1, y1, x2, y2] = edge(one, many);
+  const h = y1 === y2, d = h ? Math.sign(x2 - x1) : Math.sign(y2 - y1);
+  const lab = (x, y, t, s) => (h ? `<text class="n" x="${x + s * 10}" y="${y - 6}" text-anchor="middle">${t}</text>` : `<text class="n" x="${x + 8}" y="${y + s * 13 + 4}">${t}</text>`);
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>${lab(x1, y1, '1', d)}${lab(x2, y2, 'N', -d)}`;
+}).join('');
+$('er-boxes').innerHTML = TABLES.map((t) => {
+  const [x, y] = POS[t.name];
+  return `<a href="#t-${t.name}"><rect class="box ${t.core ? 'core' : ''}" x="${x}" y="${y}" width="${W}" height="${H}" rx="9"/><text x="${x + 14}" y="${y + 23}">${t.name}</text><text class="sub" x="${x + 14}" y="${y + 41}">${esc(t.title)}</text></a>`;
+}).join('');
+
+// ---------- 後端 API 分頁 ----------
+// body / res: [欄位, 型別, 必填或一定有值, 說明]　err: [狀態碼, 訊息, 什麼時候]
+const SUITE_RUN_FIELDS = [
+  ['suites[].suiteRunId', 'number', 1, '這個專案這一次執行的流水號'],
+  ['suites[].suiteId', 'string', 1, '專案代號'],
+  ['suites[].buildStatus', 'string', 1, "'success' 或 'failed'"],
+  ['suites[].appVersion', 'string', 0, 'App 版本'],
+  ['suites[].durationMs', 'number', 1, '耗時（含編譯）'],
+  ['suites[].passed / failed / skipped', 'number', 1, '通過、失敗、略過的測試數'],
+  ['suites[].failedScript', 'number', 1, "失敗裡面，所屬 Issue 分類為 'script' 的數量"],
+  ['suites[].failedApp', 'number', 1, 'failed − failedScript。尚未分類的也算在這裡'],
+];
+const RUN_FIELDS = [
+  ['id', 'string', 1, "執行代號（runs.run_key），例：'run-20261205'"],
+  ['trigger', 'string', 1, "'schedule' 或 'manual'"],
+  ['branch', 'string', 1, 'git 分支'],
+  ['commit', 'string', 1, '這次執行的 commit'],
+  ['commitMessage', 'string', 0, 'commit 訊息'],
+  ['author', 'string', 0, 'commit 作者'],
+  ['startedAt', 'string', 1, '開始時間'],
+  ['finishedAt', 'string', 0, '結束時間。null 代表還在跑，或 Runner 中途掛掉'],
+  ['durationMs', 'number', 1, '各專案 durationMs 的總和'],
+  ...SUITE_RUN_FIELDS,
+];
+const ISSUE_FIELDS = [
+  ['id', 'string', 1, "Issue 編號（issues.issue_key），例：'TB-1018'"],
+  ['suiteId', 'string', 1, '專案代號'],
+  ['testName', 'string', 1, '測試名稱'],
+  ['file', 'string', 1, '腳本路徑'],
+  ['title', 'string', 1, '簡短標題'],
+  ['message', 'string', 1, '第一次發生時的完整錯誤訊息'],
+  ['category', 'string', 1, "'app'、'script'、'unclassified'"],
+  ['categorySource', 'string', 1, "'auto' 系統判定、'manual' 人工改判"],
+  ['status', 'string', 1, "'new'、'open'、'regressed'、'closed'"],
+  ['flaky', 'boolean', 1, '是否時過時不過'],
+  ['cause', 'string', 0, '腳本問題的原因（issues.script_cause）'],
+  ['owner', 'string', 0, '負責修的人'],
+  ['note', 'string', 0, '人工備註'],
+  ['suspect', 'object', 0, '疑似造成問題的變更：{ commit, author, message, runId }。只有系統判成程式錯誤時才有，否則是 null'],
+  ['count', 'number', 1, '累計失敗次數'],
+  ['firstSeen / lastSeen', 'string', 1, '第一次與最近一次發生時間'],
+  ['occurrences[]', 'array', 1, '每一次失敗，由舊到新：{ runId, date, commit, device, os, durationMs, appVersion }'],
+];
+
+const ENDPOINTS = [
+  { id: 'e-health', group: 'read', method: 'GET', path: '/api/health', title: '健康檢查',
+    desc: '對資料庫執行一次查詢，確認 backend 和資料庫都正常。',
+    resEx: `{ "ok": true }`,
+    err: [[500, 'internal error', '連不到資料庫']] },
+
+  { id: 'e-suites', group: 'read', method: 'GET', path: '/api/suites', title: '測試專案列表',
+    desc: '所有測試專案，依建立時間排序。',
+    res: [
+      ['id', 'string', 1, "專案代號，例：'iding-ios'"],
+      ['name', 'string', 1, '顯示名稱'],
+      ['product', 'string', 1, "'iding' 或 'POS'"],
+      ['platform', 'string', 1, "'iOS'、'Android'、'Web'"],
+      ['tool', 'string', 1, "'Maestro' 或 'Playwright'"],
+    ],
+    resEx: `[
+  { "id": "iding-ios", "name": "iding iOS", "product": "iding", "platform": "iOS", "tool": "Maestro" },
+  { "id": "iding-web", "name": "iding Web", "product": "iding", "platform": "Web", "tool": "Playwright" }
+]` },
+
+  { id: 'e-runs', group: 'read', method: 'GET', path: '/api/runs', title: '執行列表',
+    desc: '所有測試執行，由舊到新，每一筆含各專案的統計。不含個別測試。',
+    res: RUN_FIELDS,
+    resEx: `[
+  {
+    "id": "run-20261205",
+    "trigger": "schedule",
+    "branch": "main",
+    "commit": "8b0ddb6",
+    "commitMessage": "feat(pos): 電子發票載具支援",
+    "author": "levi",
+    "startedAt": "2026-12-04T17:00:00.000Z",
+    "finishedAt": "2026-12-04T17:51:22.401Z",
+    "durationMs": 3082401,
+    "suites": [
+      {
+        "suiteRunId": 246, "suiteId": "iding-ios", "buildStatus": "success", "appVersion": "3.12.4 (1229)",
+        "durationMs": 1033802, "passed": 11, "failed": 3, "skipped": 0, "failedScript": 1, "failedApp": 2
+      }
+    ]
+  }
+]` },
+
+  { id: 'e-run', group: 'read', method: 'GET', path: '/api/runs/{runKey}', title: '單次執行與所有測試結果',
+    desc: '和執行列表的一筆相同，另外每個專案多一個 tests 陣列，列出這一次執行每個測試的結果。',
+    res: [
+      ['（執行列表的所有欄位）', '', 1, '見 GET /api/runs'],
+      ['suites[].tests[].name', 'string', 1, '測試名稱'],
+      ['suites[].tests[].file', 'string', 1, '腳本路徑'],
+      ['suites[].tests[].status', 'string', 1, "'passed'、'failed'、'skipped'"],
+      ['suites[].tests[].durationMs', 'number', 1, '耗時'],
+      ['suites[].tests[].device', 'string', 0, '裝置'],
+      ['suites[].tests[].os', 'string', 0, '系統版本'],
+      ['suites[].tests[].retryCount', 'number', 1, '重跑了幾次'],
+      ['suites[].tests[].passedOnRetry', 'boolean', 1, '重跑後是否通過'],
+      ['suites[].tests[].issueId', 'string', 0, '失敗的測試才有：所屬 Issue 編號'],
+      ['suites[].tests[].category', 'string', 0, '失敗的測試才有：所屬 Issue 的分類'],
+      ['suites[].tests[].errorMessage', 'string', 0, '失敗的測試才有：錯誤訊息'],
+    ],
+    resEx: `{
+  "id": "run-20261205",
+  "…": "其餘欄位同執行列表",
+  "suites": [
+    {
+      "suiteRunId": 246, "suiteId": "iding-ios", "buildStatus": "success", "…": "…",
+      "tests": [
+        {
+          "name": "登入 – 手機號碼登入", "file": "iding-app/.maestro/login/phone_login.yaml",
+          "status": "passed", "durationMs": 9647, "device": "iPhone SE (3rd gen)", "os": "iOS 17.5",
+          "retryCount": 0, "passedOnRetry": false
+        },
+        {
+          "name": "登入 – 錯誤密碼提示", "file": "iding-app/.maestro/login/wrong_password.yaml",
+          "status": "failed", "durationMs": 66553, "device": "iPhone 16 Pro", "os": "iOS 18.2",
+          "retryCount": 1, "passedOnRetry": true,
+          "issueId": "TB-1002", "category": "script", "errorMessage": "Assertion is false: …"
+        }
+      ]
+    }
+  ]
+}`,
+    err: [[404, 'run not found', '沒有這個 runKey']] },
+
+  { id: 'e-issues', group: 'read', method: 'GET', path: '/api/issues', title: 'Issue 列表',
+    desc: '所有 Issue，最近發生的排在前面，每一筆含全部的發生紀錄。',
+    res: ISSUE_FIELDS,
+    resEx: `[
+  {
+    "id": "TB-1018",
+    "suiteId": "iding-web",
+    "testName": "結帳 – 訪客結帳",
+    "file": "iding-web/tests/checkout/guest.spec.ts",
+    "title": "expect(page).toHaveURL() failed",
+    "message": "Error: expect(page).toHaveURL(…) — Received: …",
+    "category": "app",
+    "categorySource": "auto",
+    "status": "open",
+    "flaky": false,
+    "cause": null,
+    "owner": null,
+    "note": null,
+    "suspect": { "commit": "799f5fb", "author": "kevin.lin", "message": "feat(pos): 電子發票載具支援", "runId": "run-20261130" },
+    "count": 6,
+    "firstSeen": "2026-11-29T17:00:00.000Z",
+    "lastSeen": "2026-12-04T17:00:00.000Z",
+    "occurrences": [
+      {
+        "runId": "run-20261130", "date": "2026-11-29T17:00:00.000Z", "commit": "799f5fb",
+        "device": "Firefox", "os": "Desktop 1440×900", "durationMs": 34979, "appVersion": "web@799f5fb"
+      }
+    ]
+  }
+]` },
+
+  { id: 'e-issue', group: 'read', method: 'GET', path: '/api/issues/{issueKey}', title: '單一 Issue 詳情',
+    desc: '和 Issue 列表的一筆相同，另外多出最近一次失敗的現場，以及這個測試每一次執行的結果。',
+    res: [
+      ['（Issue 列表的所有欄位）', '', 1, '見 GET /api/issues'],
+      ['steps', 'string[]', 1, '最近一次失敗的所有步驟（只有指令文字）'],
+      ['failStep', 'number', 1, '失敗在第幾步，從 0 算起。沒有紀錄時是 -1'],
+      ['log', 'string', 1, '最近一次失敗的 log 片段；沒有的話用 stack trace；都沒有是空字串'],
+      ['artifacts[]', 'array', 1, '最近一次失敗的附件：{ kind, url }'],
+      ['history[]', 'array', 1, '這個測試每一次執行的結果，由舊到新：{ runId, startedAt, device, status }'],
+      ['history[].status', 'string', 1, "'passed'、'failed'、'skipped'，或 'other'（那一次執行是因為別的 Issue 失敗）"],
+    ],
+    resEx: `{
+  "id": "TB-1018",
+  "…": "其餘欄位同 Issue 列表",
+  "steps": [
+    "page.goto('/menu')",
+    "getByRole('link', { name: '結帳' }).click()",
+    "expect(page).toHaveURL(…)"
+  ],
+  "failStep": 2,
+  "log": "Running 1 test using 1 worker\\n  ✘  [webkit] › tests/checkout/guest.spec.ts › 結帳 – 訪客結帳 …",
+  "artifacts": [],
+  "history": [
+    { "runId": "run-20261106", "startedAt": "2026-11-05T17:00:00.000Z", "device": "Firefox", "status": "passed" },
+    { "runId": "run-20261130", "startedAt": "2026-11-29T17:00:00.000Z", "device": "Firefox", "status": "failed" }
+  ]
+}`,
+    err: [[404, 'issue not found', '沒有這個 issueKey']] },
+
+  { id: 'e-post-runs', group: 'write', method: 'POST', path: '/api/runs', title: '開始一次執行',
+    desc: '建立一筆測試執行。用同一個 runKey 重送不會建立第二筆，只會更新 commitMessage，其他欄位維持第一次的值。',
+    body: [
+      ['runKey', 'string', 1, "執行代號，自己決定，不能重複。例：'run-20261205'"],
+      ['branch', 'string', 1, 'git 分支'],
+      ['commitSha', 'string', 1, '這次執行的 commit'],
+      ['startedAt', 'string', 1, '開始時間。Issue 的先後順序都以這個時間為準'],
+      ['trigger', 'string', 0, "'schedule'（預設）或 'manual'"],
+      ['commitMessage', 'string', 0, 'commit 訊息'],
+      ['commitAuthor', 'string', 0, 'commit 作者。判成程式錯誤時會記為疑似的負責人'],
+    ],
+    reqEx: `{
+  "runKey": "run-20261205",
+  "trigger": "schedule",
+  "branch": "main",
+  "commitSha": "8b0ddb6",
+  "commitMessage": "feat(pos): 電子發票載具支援",
+  "commitAuthor": "levi",
+  "startedAt": "2026-12-05T01:00:00+08:00"
+}`,
+    resEx: `{ "runKey": "run-20261205" }`,
+    err: [[400, 'runKey is required', '缺少 runKey、branch、commitSha 或 startedAt（訊息會寫出是哪一個）']] },
+
+  { id: 'e-post-suite', group: 'write', method: 'POST', path: '/api/runs/{runKey}/suites', title: '上傳一個專案的結果',
+    desc: '一個專案在一次執行裡只能上傳一次。整份在同一個 transaction 裡寫入，中途任何一筆出錯就全部不寫。通過、失敗、略過的數量由 backend 依 results 計算，不用自己帶。',
+    body: [
+      ['suiteId', 'string', 1, "專案代號，要是 suites 表裡已經有的，例：'iding-ios'"],
+      ['buildStatus', 'string', 1, "'success' 或 'failed'。編譯失敗時所有測試的 status 帶 'skipped'"],
+      ['results', 'array', 1, '每個測試一筆，可以是空陣列'],
+      ['appVersion', 'string', 0, "例：'3.12.4 (1229)'"],
+      ['durationMs', 'number', 0, '耗時（含編譯），預設 0'],
+      ['buildLogUrl', 'string', 0, '編譯 log 的位置'],
+      ['results[].name', 'string', 1, '測試名稱'],
+      ['results[].file', 'string', 1, '腳本路徑。專案、路徑、名稱三者相同就視為同一個測試'],
+      ['results[].status', 'string', 1, "'passed'、'failed'、'skipped'"],
+      ['results[].durationMs', 'number', 0, '耗時，預設 0'],
+      ['results[].device', 'string', 0, '裝置。同一個測試同一台裝置在一份上傳裡只能出現一次'],
+      ['results[].os', 'string', 0, '系統版本'],
+      ['results[].retryCount', 'number', 0, '失敗後重跑了幾次，預設 0'],
+      ['results[].passedOnRetry', 'boolean', 0, '重跑後是否通過，預設 false。true 時新的 Issue 會直接判成腳本問題並標為不穩定'],
+      ['results[].failure', 'object', 0, "status 為 'failed' 時才會讀取。沒帶也會建立失敗紀錄，只是內容用預設值"],
+      ['failure.errorType', 'string', 0, "例：'Timeout'、'AssertionFailed'。預設 'Unknown'"],
+      ['failure.errorMessage', 'string', 0, "錯誤訊息。預設 'Test failed without an error message'"],
+      ['failure.title', 'string', 0, 'Issue 的標題，只在建立新 Issue 時使用。預設取錯誤訊息的前 120 個字'],
+      ['failure.stackTrace', 'string', 0, 'Stack trace'],
+      ['failure.steps', 'array', 0, '所有步驟：{ index, command, status, durationMs }'],
+      ['failure.failedStepIndex', 'number', 0, '失敗在第幾步，對應 steps[].index'],
+      ['failure.logExcerpt', 'string', 0, '失敗前後的一小段 log'],
+      ['failure.artifacts', 'array', 0, "附件：{ kind, url, contentType, sizeBytes }。kind 是 'screenshot'、'video'、'log'、'trace'、'report'。少了 kind 或 url 的那一個會被略過"],
+    ],
+    reqEx: `{
+  "suiteId": "iding-ios",
+  "buildStatus": "success",
+  "appVersion": "3.12.4 (1229)",
+  "durationMs": 1008000,
+  "results": [
+    {
+      "name": "登入 – 手機號碼登入",
+      "file": "iding-app/.maestro/login/phone_login.yaml",
+      "status": "passed",
+      "durationMs": 8800,
+      "device": "iPhone 16 Pro",
+      "os": "iOS 18.2"
+    },
+    {
+      "name": "結帳 – LINE Pay",
+      "file": "iding-app/.maestro/checkout/line_pay.yaml",
+      "status": "failed",
+      "durationMs": 53500,
+      "device": "iPhone SE (3rd gen)",
+      "os": "iOS 17.5",
+      "retryCount": 1,
+      "passedOnRetry": false,
+      "failure": {
+        "errorType": "Timeout",
+        "errorMessage": "Element not found: Text matching regex: LINE Pay（等待 17000ms 逾時）",
+        "stackTrace": null,
+        "failedStepIndex": 5,
+        "steps": [
+          { "index": 0, "command": "launchApp", "status": "passed", "durationMs": 2100 },
+          { "index": 5, "command": "tapOn: LINE Pay", "status": "failed", "durationMs": 17000 },
+          { "index": 6, "command": "assertVisible: 付款成功", "status": "skipped", "durationMs": 0 }
+        ],
+        "logExcerpt": "…",
+        "artifacts": [
+          { "kind": "screenshot", "url": "s3://testbase-artifacts/2026/12/05/line_pay.png", "contentType": "image/png", "sizeBytes": 184320 }
+        ]
+      }
+    }
+  ]
+}`,
+    resEx: `{ "suiteRunId": "246", "results": 2, "failures": 1 }`,
+    notes: [
+      '回應的 suiteRunId 是字串；查詢 API 裡同一個值是數字。',
+      '每一筆失敗用 fingerprint 找 Issue：找得到就掛上去並把次數加一，找不到就建立新的。新 Issue 的分類：重跑後通過是 script；前一次執行同一個測試是通過的，是 app，並記下這次的 commit 與作者；其他是 unclassified。',
+      '這次失敗的 Issue 如果已經被人判定為已修復（closed），會改成回歸（regressed）。',
+      '寫完後會重新判定這個專案所有 Issue 是否不穩定，並把出現一陣子的新問題改成未解決。系統不會自動把 Issue 改成已修復，規則見資料庫分頁的「自動判定規則」。',
+    ],
+    err: [
+      [400, 'suiteId, buildStatus and results are required', '缺少這三個欄位，或 results 不是陣列'],
+      [400, 'unknown suite iding-xxx', 'suiteId 不在 suites 表裡'],
+      [400, 'each result needs name, file and a valid status', '某一筆結果缺少 name、file，或 status 不是三個值之一'],
+      [404, 'run not found', '沒有這個 runKey，要先呼叫 POST /api/runs'],
+      [409, 'this suite was already uploaded for this run', '這個專案在這次執行已經上傳過'],
+    ] },
+
+  { id: 'e-patch-run', group: 'write', method: 'PATCH', path: '/api/runs/{runKey}', title: '結束一次執行',
+    desc: '寫入結束時間。可以重複呼叫，後面的會蓋掉前面的。',
+    body: [['finishedAt', 'string', 0, '結束時間。沒帶就用 backend 收到請求的時間，所以內容可以是 {}']],
+    reqEx: `{ "finishedAt": "2026-12-05T01:51:22+08:00" }`,
+    resEx: `{ "ok": true }`,
+    err: [[404, 'run not found', '沒有這個 runKey']] },
+
+  { id: 'e-patch-issue', group: 'write', method: 'PATCH', path: '/api/issues/{issueKey}', title: '人工改判 Issue',
+    desc: '修改分類、狀態、原因、負責人或備註。只帶要改的欄位；和原值相同的不會動。每改一個欄位就在 issue_events 記一筆。',
+    body: [
+      ['category', 'string', 0, "'app'、'script'、'unclassified'。改了之後 category_source 變成 'manual'，系統不再自動改這個 Issue 的分類"],
+      ['status', 'string', 0, "'new'、'open'、'regressed'、'closed'。判定已修復就是帶 'closed'，會同時記下 closed_at；改回其他狀態時 closed_at 會清掉"],
+      ['scriptCause', 'string', 0, "腳本問題的原因，例：'等待時間不足'、'選擇器過時'"],
+      ['owner', 'string', 0, '負責修的人'],
+      ['note', 'string', 0, '備註'],
+      ['changedBy', 'string', 0, "誰改的，寫進 issue_events。預設 'api'"],
+    ],
+    reqEx: `{
+  "category": "script",
+  "scriptCause": "選擇器過時",
+  "owner": "amy",
+  "changedBy": "levi"
+}`,
+    resEx: `{ "ok": true }`,
+    notes: [
+      '已修復只能用這支 API 判定，系統不會自動關閉 Issue。',
+      '判定已修復之後，如果同一個問題又失敗，系統會把狀態改成 regressed，並在 issue_events 記一筆。',
+      'Dashboard 目前沒有呼叫這支 API 的介面。',
+    ],
+    err: [
+      [404, 'issue not found', '沒有這個 issueKey'],
+      [500, 'internal error', 'category 或 status 帶了不存在的值'],
+    ] },
+];
+
+const mBadge = (m) => `<span class="m ${m.toLowerCase()}">${m}</span>`;
+const fieldTable = (title, list, reqLabel) => !list ? '' : `<h4>${title}</h4><div class="wrap"><table>
+  <thead><tr><th>欄位</th><th>型別</th><th>${reqLabel}</th><th>說明</th></tr></thead>
+  <tbody>${list.map(([n, ty, req, d]) => `<tr><td class="col mono">${esc(n)}</td><td class="type mono">${ty}</td>
+    <td>${req ? '<span class="req">●</span>' : '<span class="opt">○</span>'}</td><td>${esc(d)}</td></tr>`).join('')}</tbody></table></div>`;
+const epCard = (e) => `
+  <div class="card" id="${e.id}">
+    <div class="ep-head">${mBadge(e.method)}<span class="mono path">${esc(e.path)}</span>${e.group === 'write' ? '<span class="key">需要金鑰</span>' : ''}</div>
+    <h3>${esc(e.title)}</h3>
+    <p class="muted" style="margin:4px 0 0">${esc(e.desc)}</p>
+    ${fieldTable('請求內容', e.body, '必填')}
+    ${e.reqEx ? `<h4>請求範例</h4><pre>${esc(e.reqEx)}</pre>` : ''}
+    ${fieldTable('回應欄位', e.res, '有值')}
+    <h4>回應範例</h4><pre>${esc(e.resEx)}</pre>
+    ${e.notes ? `<h4>注意</h4><ul style="margin:0;padding-left:20px">${e.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    ${e.err ? `<h4>錯誤</h4><div class="wrap"><table><tbody>${e.err.map(([c, m, w]) => `<tr><td class="col mono">${c}</td><td class="mono">${esc(m)}</td><td class="muted">${esc(w)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+  </div>`;
+
+for (const g of ['read', 'write']) {
+  const list = ENDPOINTS.filter((e) => e.group === g);
+  $(`ep-${g}`).innerHTML = list.map(epCard).join('');
+  $(`toc-${g}`).innerHTML = list.map((e) => `<a href="#${e.id}">${esc(e.title)}</a>`).join('');
+}
+$('ep-count').textContent = ENDPOINTS.length;
+$('ep-summary').innerHTML = ENDPOINTS.map((e) => `<tr><td class="col">${mBadge(e.method)}</td>
+  <td class="col"><a class="mono" href="#${e.id}">${esc(e.path)}</a></td><td>${esc(e.title)}</td>
+  <td class="col">${e.group === 'write' ? '<span class="key">需要</span>' : '<span class="muted">不用</span>'}</td></tr>`).join('');
+
+// ---------- 分頁切換 ----------
+// 網址的 # 後面可以是分頁名稱（db、api），也可以是任何一個段落的 id，會自動切到它所在的分頁
+const PAGE_TITLES = { db: '資料庫規格', api: '後端 API' };
+let shown = null;
+function route(first) {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const target = id && !PAGE_TITLES[id] ? document.getElementById(id) : null;
+  const page = PAGE_TITLES[id] ? id : target?.closest('.page')?.id.slice(5) ?? 'db';
+  document.querySelectorAll('.page').forEach((p) => { p.hidden = p.id !== `page-${page}`; });
+  document.querySelectorAll('nav.toc .tab').forEach((a) => a.classList.toggle('on', a.dataset.page === page));
+  document.querySelectorAll('nav.toc .sub').forEach((d) => { d.hidden = d.dataset.for !== page; });
+  document.title = `TestBase ${PAGE_TITLES[page]}`;
+  // 剛打開或換分頁時直接跳到位置，同一個分頁內才用平滑捲動
+  const behavior = first === true || page !== shown ? 'instant' : 'auto';
+  shown = page;
+  if (target) target.scrollIntoView({ behavior }); else window.scrollTo({ top: 0, behavior });
+}
+window.addEventListener('hashchange', route);
+route(true);
+</script>
+</body>
+</html>
