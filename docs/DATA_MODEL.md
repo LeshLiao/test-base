@@ -194,6 +194,8 @@ Runner 每跑完一個專案就送一次，這樣中途掛掉也不會整次執�
 | `dashboard` | 網頁，nginx 把 `/api/` 轉給 `testbase-api` |
 
 - **寫入要帶金鑰**：`POST`、`PATCH` 要在 header 帶 `X-API-Key`，值是 `.env` 裡的 `INGEST_API_KEY`。查詢（`GET`）不用。
+- **CORS**：所有回應帶 `Access-Control-Allow-Origin: *`，`OPTIONS` 回 204，讓本機開的測試報告（`file://`）能直接從瀏覽器上傳。
+- **第一個真實 Runner**：`ai-automation-ecosystem/qa-automation` 的 `run_all_android.sh`（suite `palettex-android`），轉換程式在那邊的 `shared/scripts/build_testbase_payload.py`。目前沒有自動重跑，所以 `retryCount` 固定 0、`passedOnRetry` 固定 false，分類只會落在 `app` 或 `unclassified`，`script` 要靠人工改判。
 - **`failure.title`（選填）**：Issue 列表顯示的短標題；沒給的話取錯誤訊息的前 120 個字。
 - **附件**：`artifacts` 目前接受 `{ "kind", "url" }`，直接存網址。上傳到 S3 的 `/api/uploads` 還沒做。
 - **人工改判**：`PATCH /api/issues/{issueKey}`，可改 `category`、`scriptCause`、`owner`、`note`、`status`，每次異動都會記在 `issue_events`。Dashboard 上還沒有對應的畫面。

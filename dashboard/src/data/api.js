@@ -7,6 +7,7 @@ const SUITE_META = {
   'iding-android': { color: 'var(--series-2)', order: 1 },
   'iding-web': { color: 'var(--series-3)', order: 2 },
   'pos-ios': { color: 'var(--series-4)', order: 3 },
+  'palettex-android': { color: 'var(--series-5)', order: 4 },
 };
 const order = (suiteId) => SUITE_META[suiteId]?.order ?? 99;
 const TRIGGERS = { schedule: '排程 01:00', manual: '手動執行' };

@@ -348,11 +348,22 @@ async function readBody(req) {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw new HttpError(400, 'invalid JSON'); }
 }
 
+// CORS：本機測試報告（qa-automation 的 index.html，以 file:// 開啟）右上角的 Submit report 按鈕
+// 會直接從瀏覽器打寫入 API。寫入仍靠 X-API-Key 擋，查詢本來就是公開的，所以 origin 放行全部。
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, X-API-Key',
+  'Access-Control-Max-Age': '86400',
+};
+
 createServer(async (req, res) => {
   const send = (status, data) => {
-    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS });
     res.end(JSON.stringify(data));
   };
+  // 瀏覽器帶自訂 header（X-API-Key）前會先發 preflight
+  if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     for (const [method, pattern, handler, needsKey] of ROUTES) {

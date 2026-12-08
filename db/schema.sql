@@ -161,4 +161,6 @@ INSERT INTO suites (id, name, product, platform, tool, bundle_id) VALUES
   ('iding-ios',     'iding iOS',     'iding', 'iOS',     'Maestro',    'com.iding.app'),
   ('iding-android', 'iding Android', 'iding', 'Android', 'Maestro',    'com.iding.app'),
   ('iding-web',     'iding Web',     'iding', 'Web',     'Playwright', NULL),
-  ('pos-ios',       'POS iOS',       'POS',   'iOS',     'Maestro',    'com.iding.pos');
+  ('pos-ios',       'POS iOS',       'POS',   'iOS',     'Maestro',    'com.iding.pos'),
+  -- ai-automation-ecosystem/qa-automation 的 run_all_android.sh 上傳用（suiteId 寫在 shared/scripts/run_meta.py）
+  ('palettex-android', 'PaletteX Android', 'PaletteX', 'Android', 'Maestro', 'com.palettex.palettewall');
