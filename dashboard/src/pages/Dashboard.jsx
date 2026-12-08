@@ -28,6 +28,9 @@ const PAGES = {
   },
 };
 
+// 某次執行沒有這個專案的結果（或根本還沒有任何執行）時用的空值
+const NO_RESULT = { passed: 0, failed: 0, skipped: 0, failedApp: 0, failedScript: 0, durationMs: 0 };
+
 const rateOf = (executed, fails) => (executed === 0 ? null : ((executed - fails) / executed) * 100);
 
 export default function Dashboard({ category }) {
@@ -50,7 +53,7 @@ export default function Dashboard({ category }) {
     const issues = allIssues.filter((i) => (category === 'script' ? i.category === 'script' : i.category !== 'script'));
     const sel = suiteId === 'all' ? suites : suites.filter((s) => s.id === suiteId);
     const ids = new Set(sel.map((s) => s.id));
-    const sum = (run) => run.suites.filter((s) => ids.has(s.suiteId)).reduce(
+    const sum = (run) => (run?.suites ?? []).filter((s) => ids.has(s.suiteId)).reduce(
       (a, s) => ({ executed: a.executed + s.passed + s.failed, fails: a.fails + s[page.failKey], other: a.other + s.failed - s[page.failKey], durationMs: a.durationMs + s.durationMs }),
       { executed: 0, fails: 0, other: 0, durationMs: 0 },
     );
@@ -59,7 +62,7 @@ export default function Dashboard({ category }) {
     const runIds = new Set(inRange.map((r) => r.id));
     const prevIds = new Set(before.map((r) => r.id));
     const total = (list) => list.reduce((a, r) => a + sum(r).fails, 0);
-    const suiteRun = (r, s) => r.suites.find((q) => q.suiteId === s.id);
+    const suiteRun = (r, s) => r?.suites.find((q) => q.suiteId === s.id) ?? NO_RESULT;
 
     const rateSeries = sel.map((s) => ({
       id: s.id, name: s.name, color: s.color,
@@ -125,11 +128,17 @@ export default function Dashboard({ category }) {
             <select value={range} onChange={(e) => setParam('range', e.target.value)} aria-label="時間範圍">
               {RANGES.map((r) => <option key={r} value={r}>Last {r} days</option>)}
             </select>
-            <small>{fmtDay(v.inRange[0].startedAt)} – {fmtDay(v.latestRun.startedAt)}</small>
+            <small>{v.latestRun ? `${fmtDay(v.inRange[0].startedAt)} – ${fmtDay(v.latestRun.startedAt)}` : '尚無執行紀錄'}</small>
           </span>
         </label>
       </div>
 
+      {!v.latestRun ? (
+        <section className="banner">
+          <span className="banner-title">尚無執行紀錄</span>
+          <span className="banner-meta">資料庫裡還沒有任何測試結果，Runner 上傳第一次執行後就會顯示在這裡。</span>
+        </section>
+      ) : (
       <section className="banner">
         <span className="banner-title">🚀 Latest run {fmtDateTime(v.latestRun.startedAt)}</span>
         <span className="banner-meta">
@@ -141,6 +150,7 @@ export default function Dashboard({ category }) {
           <Link className="btn-outline" to={`/runs/${v.latestRun.id}`}>查看本次執行 →</Link>
         </span>
       </section>
+      )}
 
       <div className="grid-2">
         <section className="card no-pad">

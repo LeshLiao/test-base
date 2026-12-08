@@ -41,6 +41,7 @@ export function TimeChart({ kind, series, labels, domain, format = (v) => String
   const labelStep = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(iw / 58))));
 
   const onMove = (e) => {
+    if (!n) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const px = e.clientX - rect.left - m.l;
     const i = kind === 'bar' ? Math.floor(px / band) : Math.round(px / (iw / Math.max(1, n - 1)));
